@@ -1,0 +1,9 @@
+# Data: never committed (Freddie Mac terms restrict redistribution)
+*.zip
+*.txt
+data/
+# Python and local clutter
+__pycache__/
+.venv/
+.env
+.DS_Store
