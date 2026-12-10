@@ -1,0 +1,42 @@
+# Databricks Asset Bundle for the Freddie Mac PD project.
+# Defines the workspace infrastructure as code. Deploy with:  databricks bundle deploy
+
+bundle:
+  name: freddie-pd
+
+targets:
+  dev:
+    default: true
+    workspace:
+      host: https://dbc-b6fea2c9-2522.cloud.databricks.com
+
+resources:
+  schemas:
+    landing:
+      catalog_name: workspace
+      name: landing
+      comment: "Raw vendor files exactly as delivered (Volume). Never edited."
+    bronze:
+      catalog_name: workspace
+      name: bronze
+      comment: "Vendor data loaded as-is, typed by schema contract, with lineage columns."
+    silver:
+      catalog_name: workspace
+      name: silver
+      comment: "Cleaned and conformed: dates parsed, sentinels to null, deduplicated."
+    gold:
+      catalog_name: workspace
+      name: gold
+      comment: "Business-ready tables: loan-month panel, arrears MI, model base, PD scores."
+    ops:
+      catalog_name: workspace
+      name: ops
+      comment: "Pipeline operations: manifest, run log, DQ results, monitoring."
+
+  volumes:
+    landing_files:
+      catalog_name: workspace
+      schema_name: ${resources.schemas.landing.name}
+      name: files
+      volume_type: MANAGED
+      comment: "Landing zone for Freddie Mac zips: /Volumes/workspace/landing/files/<release>/"
