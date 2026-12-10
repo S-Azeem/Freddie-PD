@@ -53,8 +53,8 @@ columns:
 allowed_values:
   # 00 = current/<30 days, 01 = 30-59, 02 = 60-89, 03 = 90-119 ... capped at 99
   # RA = REO acquisition, XX = not available
-  # TODO: confirm zero-padding ('00' vs '0') against the actual file
-  delinquency_status: {pattern: "^(\\d{1,2}|RA|XX)$"}
+  # Verified against sample_perf_2007: always 2-digit zero-padded (00-99) + RA; no XX in 2007
+  delinquency_status: {pattern: "^(\\d{2}|RA|XX)$"}
   # 01 prepaid/matured, 02 third party sale, 03 short sale/charge off, 09 REO disposition,
   # 15 whole loan sale, 16 reperforming securitisation, 96 defect prior to credit event, null = active
   zero_balance_code:          ['01', '02', '03', '09', '15', '16', '96', null]
@@ -69,7 +69,6 @@ allowed_values:
 sentinels:
   eltv: [999]                  # range 1-998; only populated from Apr 2017
   delinquency_status: ['XX']
-
 # Rules for silver / DQ warnings, from the guide
 notes:
   - "Recoveries/gains are negative, expenses/losses positive (loss fields)."

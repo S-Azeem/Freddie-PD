@@ -1,0 +1,107 @@
+# Schema contract: Freddie Mac SFLLD origination file
+# Source: SFLLD General User Guide, Release 48 (Oct 2026) + file_layout_july_2026.xlsx
+# Verified: 31 fields in layout == 31 fields in sample_orig_2007.txt
+# Describes the SOURCE file only. Cleaning (sentinels -> null etc.) happens in silver.
+
+file: orig
+pattern: "sample_orig_*.txt"     # matched from config, never hardcoded
+delimiter: "|"
+header: false                    # files have no header row (guide p.4)
+expected_columns: 31
+primary_key: [loan_id]           # one row per loan
+
+# Type rules used throughout:
+#  - Codes are strings even when they look numeric (MSA, postal code, valuation method):
+#    you never do arithmetic on them, and strings keep leading zeros (e.g. MSA '01234', postal '000').
+#  - Measures you calculate with (FICO, LTV, DTI, UPB, rate) are numeric.
+#  - nullable: true wherever the guide doesn't promise a value; DQ checks decide what's acceptable.
+
+columns:
+  - {pos: 1,  name: credit_score,               type: int,           nullable: true}   # Classic FICO, 300-850 or 9999
+  - {pos: 2,  name: first_payment_date,         type: string,        nullable: false, format: yyyyMM}
+  - {pos: 3,  name: first_time_homebuyer_flag,  type: string,        nullable: true}
+  - {pos: 4,  name: maturity_date,              type: string,        nullable: false, format: yyyyMM}
+  - {pos: 5,  name: msa,                        type: string,        nullable: true}   # 5-digit area code; null = none/unknown
+  - {pos: 6,  name: mi_pct,                     type: int,           nullable: true}
+  - {pos: 7,  name: num_units,                  type: int,           nullable: true}
+  - {pos: 8,  name: occupancy_status,           type: string,        nullable: true}
+  - {pos: 9,  name: orig_cltv,                  type: int,           nullable: true}
+  - {pos: 10, name: orig_dti,                   type: int,           nullable: true}
+  - {pos: 11, name: orig_upb,                   type: decimal(12,2), nullable: false}  # same type as perf current_upb, so they compare cleanly
+  - {pos: 12, name: orig_ltv,                   type: int,           nullable: true}
+  - {pos: 13, name: orig_interest_rate,         type: decimal(6,3),  nullable: false}
+  - {pos: 14, name: channel,                    type: string,        nullable: true}
+  - {pos: 15, name: prepayment_penalty_flag,    type: string,        nullable: true}
+  - {pos: 16, name: amortization_type,          type: string,        nullable: true}
+  - {pos: 17, name: property_state,             type: string,        nullable: true}
+  - {pos: 18, name: property_type,              type: string,        nullable: true}
+  - {pos: 19, name: postal_code,                type: string,        nullable: true}   # first 3 digits only; '000' = unknown
+  - {pos: 20, name: loan_id,                    type: string,        nullable: false, pattern: "^[FA]\\d{2}Q[1-4]\\d{7}$"}
+  - {pos: 21, name: loan_purpose,               type: string,        nullable: true}
+  - {pos: 22, name: orig_loan_term,             type: int,           nullable: false}  # months
+  - {pos: 23, name: num_borrowers,              type: int,           nullable: true}
+  - {pos: 24, name: seller_name,                type: string,        nullable: true}
+  - {pos: 25, name: super_conforming_flag,      type: string,        nullable: true}   # only applies from Oct 2008
+  - {pos: 26, name: pre_harp_loan_id,           type: string,        nullable: true,  pattern: "^[FA]\\d{2}Q[1-4]\\d{7}$"}
+  - {pos: 27, name: special_eligibility_program, type: string,       nullable: true}
+  - {pos: 28, name: harp_indicator,             type: string,        nullable: true}
+  - {pos: 29, name: property_valuation_method,  type: string,        nullable: true}   # code, not a quantity
+  - {pos: 30, name: interest_only_flag,         type: string,        nullable: true}
+  - {pos: 31, name: vantage_score,              type: int,           nullable: true}   # VantageScore 4.0, 300-850 or 9999
+
+# Allowed values from the user guide (Release 48). null = blank in file.
+# Every code is QUOTED: unquoted Y / N are read as booleans by PyYAML.
+# Uncertain lists were profiled against sample_orig_2007 (50,000 loans) and tightened.
+# Only one vintage was profiled: the strict lists will flag anything other vintages contain.
+allowed_values:
+  first_time_homebuyer_flag:   ['Y', 'N', '9']                    # 9 = not available
+  occupancy_status:            ['P', 'I', 'S', '9']               # primary / investment / second home / NA
+  channel:                     ['R', 'B', 'C', 'T', '9']          # retail / broker / correspondent / TPO unspecified / NA
+  prepayment_penalty_flag:     ['Y', 'N']                         # profiled 2007: 49,952 N / 48 Y, no blanks
+  amortization_type:           ['FRM', 'ARM']                     # standard dataset should be FRM only
+  property_type:               ['CP', 'CO', 'PU', 'SF', 'MH', '99']
+  loan_purpose:                ['P', 'C', 'N', 'R', '9']          # purchase / cash-out / no cash-out / refi unspecified / NA
+  super_conforming_flag:       ['Y', 'N']                         # profiled 2007: all N, no blanks (Y expected from Oct 2008)
+  special_eligibility_program: ['H', 'F', 'R', null]              # only for loans funded from Mar 2015
+  harp_indicator:              ['Y', 'N']                         # profiled 2007: all N (HARP began 2009)
+  property_valuation_method:   ['1', '2', '3', '4', '7']          # profiled 2007: all 7 (only populated for 2017+ loans)
+  interest_only_flag:          ['Y', 'N']
+  property_state:              {pattern: "^[A-Z]{2}$"}
+  postal_code:                 {pattern: "^\\d{3}$"}
+
+# Valid ranges for measures (pre-2018Q2 ranges apply: all our vintages are 2005-2015).
+ranges:
+  credit_score:   [300, 850]
+  vantage_score:  [300, 850]
+  mi_pct:         [0, 55]        # 0 = no MI
+  num_units:      [1, 4]
+  orig_cltv:      [6, 200]
+  orig_ltv:       [6, 105]
+  orig_dti:       [0, 65]
+  num_borrowers:  [1, 2]         # pre-2018Q2: 1 = one borrower, 2 = MORE than one
+
+# Sentinel values: valid in bronze, converted to null (+ status flag) in silver.
+sentinels:
+  credit_score:              [9999]
+  vantage_score:             [9999]
+  mi_pct:                    [999]
+  num_units:                 [99]
+  orig_cltv:                 [999]
+  orig_ltv:                  [999]
+  orig_dti:                  [999]
+  num_borrowers:             [99]
+  first_time_homebuyer_flag: ['9']
+  occupancy_status:          ['9']
+  channel:                   ['9']
+  property_type:             ['99']
+  loan_purpose:              ['9']
+  postal_code:               ['000']
+  property_valuation_method: ['7']
+
+notes:
+  - "DTI > 65% is disclosed as 999, and ALL HARP loans have DTI = 999: here 999 does not always mean 'missing'."
+  - "CLTV is disclosed as 999 when CLTV < LTV."
+  - "num_borrowers before 2018Q2: 2 means '2 or more', not exactly 2."
+  - "Seller name is 'OTHER' for sellers under 1% of a quarter's UPB."
+  - "orig_loan_term = maturity - first payment + 1 month: a reconciliation check for DQ."
+  - "HARP loans: identify with harp_indicator = 'Y' AND orig_ltv > 80."
