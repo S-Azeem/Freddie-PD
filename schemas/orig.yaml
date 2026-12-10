@@ -27,9 +27,9 @@ columns:
   - {pos: 8,  name: occupancy_status,           type: string,        nullable: true}
   - {pos: 9,  name: orig_cltv,                  type: int,           nullable: true}
   - {pos: 10, name: orig_dti,                   type: int,           nullable: true}
-  - {pos: 11, name: orig_upb,                   type: decimal(12,2), nullable: false}  # same type as perf current_upb, so they compare cleanly
+  - {pos: 11, name: orig_upb,                   type: "decimal(12,2)", nullable: false}  # same type as perf current_upb, so they compare cleanly
   - {pos: 12, name: orig_ltv,                   type: int,           nullable: true}
-  - {pos: 13, name: orig_interest_rate,         type: decimal(6,3),  nullable: false}
+  - {pos: 13, name: orig_interest_rate,         type: "decimal(6,3)",  nullable: false}
   - {pos: 14, name: channel,                    type: string,        nullable: true}
   - {pos: 15, name: prepayment_penalty_flag,    type: string,        nullable: true}
   - {pos: 16, name: amortization_type,          type: string,        nullable: true}

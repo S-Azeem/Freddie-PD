@@ -40,25 +40,50 @@ resources:
       name: files
       volume_type: MANAGED
       comment: "Landing zone for Freddie Mac zips: /Volumes/workspace/landing/files/<release>/"
+    bronze_staging:
+      catalog_name: workspace
+      schema_name: ${resources.schemas.bronze.name}
+      name: staging
+      volume_type: MANAGED
+      comment: "Extracted .txt files from the landing zips. Disposable: can always be rebuilt from landing."
 
   jobs:
-    land_manifest:
-      name: freddie-land-manifest
-      description: "Step 1b: checksum and record every landed vendor file in ops.manifest."
+    ingest:
+      name: freddie-ingest
+      description: "Phase 1 pipeline: manifest landed files, then load them into bronze."
       parameters:
-        - name: release_id          # Set at run time, so a new release needs no code change.
+        - name: release_id          # Which vendor release to process.
           default: "2026Q2"
+        - name: vintages            # Empty = all manifested vintages; e.g. "2007" for a test run.
+          default: ""
       tasks:
         - task_key: manifest
-          environment_key: default  # Serverless compute, defined below.
+          environment_key: default
           spark_python_task:
             python_file: ./src/ingest/land.py
             parameters:
               - "--release-id"
               - "{{job.parameters.release_id}}"
               - "--job-run-id"
-              - "{{job.run_id}}"    # Databricks fills this in: links manifest rows to this job run.
+              - "{{job.run_id}}"
+        - task_key: bronze
+          depends_on:
+            - task_key: manifest     # Bronze only runs if the manifest task succeeded.
+          environment_key: default
+          spark_python_task:
+            python_file: ./src/ingest/bronze.py
+            parameters:
+              - "--release-id"
+              - "{{job.parameters.release_id}}"
+              - "--vintages"
+              - "{{job.parameters.vintages}}"
+              - "--schemas-dir"
+              - "${workspace.file_path}/schemas"   # Where the bundle deploys the YAML contracts.
+              - "--job-run-id"
+              - "{{job.run_id}}"
       environments:
         - environment_key: default
           spec:
             environment_version: "2"
+            dependencies:
+              - pyyaml               # Needed to read the schema contracts.

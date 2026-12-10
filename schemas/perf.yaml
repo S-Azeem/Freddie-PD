@@ -12,7 +12,7 @@ primary_key: [loan_id, period]
 columns:
   - {pos: 1,  name: loan_id,                     type: string,        nullable: false, pattern: "^[FA]\\d{2}Q[1-4]\\d{7}$"}
   - {pos: 2,  name: period,                      type: string,        nullable: false, format: yyyyMM}
-  - {pos: 3,  name: current_upb,                 type: decimal(12,2), nullable: true}
+  - {pos: 3,  name: current_upb,                 type: "decimal(12,2)", nullable: true}
   - {pos: 4,  name: delinquency_status,          type: string,        nullable: false}
   - {pos: 5,  name: loan_age,                    type: int,           nullable: true}
   - {pos: 6,  name: remaining_months,            type: int,           nullable: true}
@@ -20,31 +20,31 @@ columns:
   - {pos: 8,  name: modification_flag,           type: string,        nullable: true}
   - {pos: 9,  name: zero_balance_code,           type: string,        nullable: true}
   - {pos: 10, name: zero_balance_date,           type: string,        nullable: true,  format: yyyyMM}
-  - {pos: 11, name: current_interest_rate,       type: decimal(8,3),  nullable: true}
-  - {pos: 12, name: non_interest_bearing_upb,    type: decimal(12,2), nullable: true}
+  - {pos: 11, name: current_interest_rate,       type: "decimal(8,3)",  nullable: true}
+  - {pos: 12, name: non_interest_bearing_upb,    type: "decimal(12,2)", nullable: true}
   - {pos: 13, name: ddlpi,                       type: string,        nullable: true,  format: yyyyMM}
-  - {pos: 14, name: mi_recoveries,               type: decimal(12,2), nullable: true}
-  - {pos: 15, name: net_sales_proceeds,          type: decimal(14,2), nullable: true}
-  - {pos: 16, name: non_mi_recoveries,           type: decimal(12,2), nullable: true}
-  - {pos: 17, name: total_expenses,              type: decimal(12,2), nullable: true}
-  - {pos: 18, name: legal_costs,                 type: decimal(12,2), nullable: true}
-  - {pos: 19, name: maintenance_costs,           type: decimal(12,2), nullable: true}
-  - {pos: 20, name: taxes_insurance,             type: decimal(12,2), nullable: true}
-  - {pos: 21, name: misc_expenses,               type: decimal(12,2), nullable: true}
-  - {pos: 22, name: actual_loss,                 type: decimal(12,2), nullable: true}
-  - {pos: 23, name: cumulative_mod_cost,         type: decimal(12,2), nullable: true}
+  - {pos: 14, name: mi_recoveries,               type: "decimal(12,2)", nullable: true}
+  - {pos: 15, name: net_sales_proceeds,          type: "decimal(14,2)", nullable: true}
+  - {pos: 16, name: non_mi_recoveries,           type: "decimal(12,2)", nullable: true}
+  - {pos: 17, name: total_expenses,              type: "decimal(12,2)", nullable: true}
+  - {pos: 18, name: legal_costs,                 type: "decimal(12,2)", nullable: true}
+  - {pos: 19, name: maintenance_costs,           type: "decimal(12,2)", nullable: true}
+  - {pos: 20, name: taxes_insurance,             type: "decimal(12,2)", nullable: true}
+  - {pos: 21, name: misc_expenses,               type: "decimal(12,2)", nullable: true}
+  - {pos: 22, name: actual_loss,                 type: "decimal(12,2)", nullable: true}
+  - {pos: 23, name: cumulative_mod_cost,         type: "decimal(12,2)", nullable: true}
   - {pos: 24, name: step_rate_flag,              type: string,        nullable: true}
   - {pos: 25, name: payment_deferral_flag,       type: string,        nullable: true}
   - {pos: 26, name: eltv,                        type: int,           nullable: true}
-  - {pos: 27, name: zero_balance_removal_upb,    type: decimal(12,2), nullable: true}
-  - {pos: 28, name: delinquent_accrued_interest, type: decimal(12,2), nullable: true}
+  - {pos: 27, name: zero_balance_removal_upb,    type: "decimal(12,2)", nullable: true}
+  - {pos: 28, name: delinquent_accrued_interest, type: "decimal(12,2)", nullable: true}
   - {pos: 29, name: disaster_delinquency_flag,   type: string,        nullable: true}
   - {pos: 30, name: borrower_assistance_status,  type: string,        nullable: true}
-  - {pos: 31, name: current_period_mod_cost,     type: decimal(12,2), nullable: true}
-  - {pos: 32, name: interest_bearing_upb,        type: decimal(12,2), nullable: true}
+  - {pos: 31, name: current_period_mod_cost,     type: "decimal(12,2)", nullable: true}
+  - {pos: 32, name: interest_bearing_upb,        type: "decimal(12,2)", nullable: true}
   - {pos: 33, name: mi_cancellation_flag,        type: string,        nullable: true}
   - {pos: 34, name: servicer_name,               type: string,        nullable: true}
-  - {pos: 35, name: bankruptcy_cramdown_costs,   type: decimal(12,2), nullable: true}
+  - {pos: 35, name: bankruptcy_cramdown_costs,   type: "decimal(12,2)", nullable: true}
 
 # Allowed values from the user guide (Release 48). null = blank in file.
 # A value outside these lists is a CRITICAL DQ failure.

@@ -5,7 +5,7 @@ Records every vendor file that has landed in the Volume for a given release:
 name, vintage, size, SHA-256 checksum, the files inside each zip, and when it
 landed. Writes one row per file to workspace.ops.manifest.
 
-Design decisions (defensible in interview):
+Design decisions (defensible):
   - The manifest records ARRIVAL only. It does not read or count data rows;
     that is the bronze loader's job. Keeping it cheap means it can always run.
   - Landed files are immutable. Same name + same checksum = already recorded,
