@@ -1,0 +1,81 @@
+# Schema contract: Freddie Mac SFLLD monthly performance file
+# Source: SFLLD General User Guide, Release 48 (Oct 2026) + file layout
+# Verified: 35 fields in layout == 35 fields in sample_perf_2007.txt
+
+file: perf
+pattern: "sample_perf_*.txt"     # matched from config, never hardcoded
+delimiter: "|"
+header: false                    # files have no header row (guide p.4)
+expected_columns: 35
+primary_key: [loan_id, period]
+
+columns:
+  - {pos: 1,  name: loan_id,                     type: string,        nullable: false, pattern: "^[FA]\\d{2}Q[1-4]\\d{7}$"}
+  - {pos: 2,  name: period,                      type: string,        nullable: false, format: yyyyMM}
+  - {pos: 3,  name: current_upb,                 type: decimal(12,2), nullable: true}
+  - {pos: 4,  name: delinquency_status,          type: string,        nullable: false}
+  - {pos: 5,  name: loan_age,                    type: int,           nullable: true}
+  - {pos: 6,  name: remaining_months,            type: int,           nullable: true}
+  - {pos: 7,  name: defect_settlement_date,      type: string,        nullable: true,  format: yyyyMM}
+  - {pos: 8,  name: modification_flag,           type: string,        nullable: true}
+  - {pos: 9,  name: zero_balance_code,           type: string,        nullable: true}
+  - {pos: 10, name: zero_balance_date,           type: string,        nullable: true,  format: yyyyMM}
+  - {pos: 11, name: current_interest_rate,       type: decimal(8,3),  nullable: true}
+  - {pos: 12, name: non_interest_bearing_upb,    type: decimal(12,2), nullable: true}
+  - {pos: 13, name: ddlpi,                       type: string,        nullable: true,  format: yyyyMM}
+  - {pos: 14, name: mi_recoveries,               type: decimal(12,2), nullable: true}
+  - {pos: 15, name: net_sales_proceeds,          type: decimal(14,2), nullable: true}
+  - {pos: 16, name: non_mi_recoveries,           type: decimal(12,2), nullable: true}
+  - {pos: 17, name: total_expenses,              type: decimal(12,2), nullable: true}
+  - {pos: 18, name: legal_costs,                 type: decimal(12,2), nullable: true}
+  - {pos: 19, name: maintenance_costs,           type: decimal(12,2), nullable: true}
+  - {pos: 20, name: taxes_insurance,             type: decimal(12,2), nullable: true}
+  - {pos: 21, name: misc_expenses,               type: decimal(12,2), nullable: true}
+  - {pos: 22, name: actual_loss,                 type: decimal(12,2), nullable: true}
+  - {pos: 23, name: cumulative_mod_cost,         type: decimal(12,2), nullable: true}
+  - {pos: 24, name: step_rate_flag,              type: string,        nullable: true}
+  - {pos: 25, name: payment_deferral_flag,       type: string,        nullable: true}
+  - {pos: 26, name: eltv,                        type: int,           nullable: true}
+  - {pos: 27, name: zero_balance_removal_upb,    type: decimal(12,2), nullable: true}
+  - {pos: 28, name: delinquent_accrued_interest, type: decimal(12,2), nullable: true}
+  - {pos: 29, name: disaster_delinquency_flag,   type: string,        nullable: true}
+  - {pos: 30, name: borrower_assistance_status,  type: string,        nullable: true}
+  - {pos: 31, name: current_period_mod_cost,     type: decimal(12,2), nullable: true}
+  - {pos: 32, name: interest_bearing_upb,        type: decimal(12,2), nullable: true}
+  - {pos: 33, name: mi_cancellation_flag,        type: string,        nullable: true}
+  - {pos: 34, name: servicer_name,               type: string,        nullable: true}
+  - {pos: 35, name: bankruptcy_cramdown_costs,   type: decimal(12,2), nullable: true}
+
+# Allowed values from the user guide (Release 48). null = blank in file.
+# A value outside these lists is a CRITICAL DQ failure.
+# Every code is QUOTED: unquoted Y / N / yes / no are read as booleans by PyYAML.
+# null (unquoted) = blank in the file.
+allowed_values:
+  # 00 = current/<30 days, 01 = 30-59, 02 = 60-89, 03 = 90-119 ... capped at 99
+  # RA = REO acquisition, XX = not available
+  # TODO: confirm zero-padding ('00' vs '0') against the actual file
+  delinquency_status: {pattern: "^(\\d{1,2}|RA|XX)$"}
+  # 01 prepaid/matured, 02 third party sale, 03 short sale/charge off, 09 REO disposition,
+  # 15 whole loan sale, 16 reperforming securitisation, 96 defect prior to credit event, null = active
+  zero_balance_code:          ['01', '02', '03', '09', '15', '16', '96', null]
+  modification_flag:          ['Y', 'P', null]        # current period / prior period / not modified
+  step_rate_flag:             ['Y', 'N', null]        # step / non-step / not modified
+  payment_deferral_flag:      ['C', 'P', null]        # current period / prior period / none
+  disaster_delinquency_flag:  ['Y', null]             # populated from Jan 2014
+  borrower_assistance_status: ['F', 'R', 'T', null]   # forbearance / repayment / trial; from Jan 2014
+  mi_cancellation_flag:       ['Y', 'N', '7', null]   # 7 = not applicable/available; null before 2015
+
+# Sentinel values: valid in bronze, converted to null in silver.
+sentinels:
+  eltv: [999]                  # range 1-998; only populated from Apr 2017
+  delinquency_status: ['XX']
+
+# Rules for silver / DQ warnings, from the guide
+notes:
+  - "Recoveries/gains are negative, expenses/losses positive (loss fields)."
+  - "Loss fields are populated only at property disposition (final record)."
+  - "Actual loss only for ZBC 02, 03, 09, 15; null if disposed in the 3 months before the performance cutoff."
+  - "Delinquency status 00 before Sep 2025 can also mean 'before first payment date'."
+  - "Bankruptcy cramdown costs only populated for loans zero-balanced after Sep 2025 (mostly null for 2005-2015 vintages)."
+  - "Current UPB rounded to nearest $1,000 when loan_age <= 6 and UPB > $500 (not for modified loans)."
+  - "Check: current_upb == interest_bearing_upb + non_interest_bearing_upb."
