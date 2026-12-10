@@ -40,3 +40,25 @@ resources:
       name: files
       volume_type: MANAGED
       comment: "Landing zone for Freddie Mac zips: /Volumes/workspace/landing/files/<release>/"
+
+  jobs:
+    land_manifest:
+      name: freddie-land-manifest
+      description: "Step 1b: checksum and record every landed vendor file in ops.manifest."
+      parameters:
+        - name: release_id          # Set at run time, so a new release needs no code change.
+          default: "2026Q2"
+      tasks:
+        - task_key: manifest
+          environment_key: default  # Serverless compute, defined below.
+          spark_python_task:
+            python_file: ./src/ingest/land.py
+            parameters:
+              - "--release-id"
+              - "{{job.parameters.release_id}}"
+              - "--job-run-id"
+              - "{{job.run_id}}"    # Databricks fills this in: links manifest rows to this job run.
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
